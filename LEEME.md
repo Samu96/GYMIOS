@@ -74,6 +74,27 @@ la app caduca a los 7 días: reinstalarla desde Xcode con el mismo Bundle Identi
 ## Actualizar la app
 Cambia `www/index.html`, ejecuta `npm run sync` y pulsa Run en Xcode.
 
+## Actualizar con AltStore sin perder datos
+Tus datos viven dentro de la app. Se conservan si la nueva versión se instala ENCIMA de la anterior con el mismo
+identificador. Pasos:
+
+1. Antes de nada: Ajustes de la app > Copia de seguridad > "Guardar archivo de copia" (por si algo sale mal).
+2. En tu carpeta gym-ios de siempre (la que ya tiene la carpeta `ios`), sustituye solo `www/index.html` por el de este zip.
+   No ejecutes `npm run setup` otra vez ni borres la carpeta `ios`.
+3. No cambies `appId` en `capacitor.config.json` ni el Bundle Identifier en Xcode. Debe ser el mismo con el que instalaste la app.
+   Si usas este zip en una carpeta nueva, pon primero en `capacitor.config.json` el mismo `appId` que usaste.
+4. `npm run sync`.
+5. En Xcode, App > General: sube el número de Build (por ejemplo de 1 a 2). Mantén el mismo Bundle Identifier.
+6. Destino "Any iOS Device (arm64)" > Product > Archive > Distribute App > Ad Hoc o Development > exporta el .ipa.
+7. Instálalo en AltStore con el mismo Apple ID de siempre (botón + > elige el .ipa). Se instala encima y mantiene los datos.
+   No desinstales la app antes: al desinstalar se borran los datos.
+8. Abre la app y comprueba que ves tu historial. Si algo faltara, importa la copia del paso 1.
+
+## Novedades de la versión 1.1
+Calentamiento general y por ejercicio, series manuales (añadir y quitar), pesos con decimales, descripción de cada ejercicio,
+8 curls de bíceps nuevos con el músculo exacto (cabeza corta, larga, braquial…), las series siguientes se igualan al cambiar una,
+día exacto al registrar clases o corregir entrenos, y más categorías (core aparte y filtros por músculo).
+
 ## Problemas típicos
 - "pod: command not found": instala CocoaPods (ver arriba) y repite `npm run setup`.
 - "Signing for App requires a development team": elige tu Team en Signing & Capabilities.

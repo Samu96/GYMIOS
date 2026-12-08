@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mi entreno</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
@@ -62,6 +62,9 @@ label.up{display:inline-block;font-size:13px;color:var(--acc);font-weight:600;pa
 .mic,.snd{width:46px;height:46px;border-radius:50%;border:0;flex:none;display:grid;place-items:center}.mic{background:var(--soft);color:var(--ink)}.mic.on{background:var(--ai);color:var(--aifg)}.snd{background:var(--acc);color:var(--accfg)}
 .lk{border:0;background:none;color:var(--acc);font:600 13px Inter,sans-serif;padding:6px 0}
 .pkc{display:block;width:100%;text-align:left;border:0;color:var(--ink);font:inherit}.pkc b{display:block;font-weight:700}
+html,body,button,input,textarea,label,div,span,p,a,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 a{color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style></head><body>
@@ -136,6 +139,10 @@ let _m=0;NY.forEach(([ln,eq,inc,l])=>l.forEach(a=>CAT.push({id:"y"+(++_m),name:a
 
 
 const TYPES=["empuje","tirón","pierna"];
+[["Curl de bíceps con barra, agarre ancho","barra",10,2.5],["Curl de bíceps con barra, agarre estrecho","barra",10,2.5],["Curl predicador con barra Z","barra",10,2.5],["Curl inverso con barra","barra",10,2.5],["Curl predicador con mancuerna","mancuernas",6,2],["Curl martillo cruzado con mancuerna","mancuernas",8,2],["Curl Zottman con mancuernas","mancuernas",6,2],["Curl de bíceps con mancuerna a una mano","mancuernas",8,2]].forEach((a,i)=>CAT.push({id:"b"+(i+1),name:a[0],t:"tirón",m:"bíceps",w0:a[2],inc:a[3],eq:a[1]}));
+const GN={pecho:"Pecho",espalda:"Espalda",hombro:"Hombro",brazos:"Brazos",cuadriceps:"Cuádriceps",femoral:"Femoral",gluteo:"Glúteo",gemelos:"Gemelos y aductores",core:"Core"},GK=Object.keys(GN),GM={pecho:"pecho",espalda:"espalda",hombro:"hombro","bíceps":"brazos","tríceps":"brazos","cuádriceps":"cuadriceps",femoral:"femoral","glúteo":"gluteo",gemelo:"gemelos",aductor:"gemelos",core:"core"},GT={pecho:"empuje",hombro:"empuje",espalda:"tirón",brazos:"mixto",cuadriceps:"pierna",femoral:"pierna",gluteo:"pierna",gemelos:"pierna",core:"core"};
+const grp=x=>GM[x.m]||"otro",tn=t=>t.startsWith("g:")?GN[t.slice(2)]:cap(t);let GF=null;const inP=(x,type)=>(type=="mixto"||x.t==type)&&(!GF||grp(x)==GF);
+const bx=n=>/inverso|inversa/i.test(n)?"Braquiorradial":/martillo|cruzado/i.test(n)?"Braquial y braquiorradial":/zottman/i.test(n)?"Bíceps y braquiorradial":/predicador|concentrad|dependiente|agarre ancho/i.test(n)?"Bíceps · cabeza corta":/inclinado|agarre estrecho/i.test(n)?"Bíceps · cabeza larga":"Bíceps · ambas cabezas";
 let S,P={};
 try{S=JSON.parse(localStorage.getItem("gym1"))}catch(e){}
 try{localStorage.removeItem("gym1p")}catch(e){}
@@ -145,7 +152,7 @@ let ty="auto",tab="home",mins=60,note="",busy=false,msg="";
 const save=()=>{try{localStorage.setItem("gym1",JSON.stringify(S))}catch(e){}};
 const saveP=()=>{try{localStorage.setItem("gym1p",JSON.stringify(P))}catch(e){msg="No hay espacio para más fotos"}};
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
-const ls=()=>CAT.concat(S.custom).map(x=>Object.assign({},x,S.info[x.id]||{}));
+const ls=()=>CAT.concat(S.custom).map(x=>{const y=Object.assign({},x,S.info[x.id]||{});if(y.m=="core")y.t="core";if(y.m=="bíceps"&&!y.m2)y.m2=bx(y.name);return y});
 const all=()=>ls().filter(x=>!S.off[x.id]&&!(S.noEq||{})[x.eq||"maquina"]&&!(S.noLn||{})[x.ln]);
 const byId=id=>ls().find(x=>x.id==id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -161,22 +168,22 @@ function rec(ex){const l=last(ex.id),c=S.cw[ex.id];if(c!=null&&(!l||l.w!=c))retu
 function nextType(){const s=[...S.sessions].reverse().find(x=>TYPES.includes(x.type));return s?TYPES[(TYPES.indexOf(s.type)+1)%3]:"empuje"}
 const mk=(ex,o)=>{const r=rec(ex);o=o||{};const w=isFinite(o.w)&&o.w>=0?o.w:r.w,rp=o.r>0&&o.r<=30?Math.round(o.r):r.r;
  const it={id:ex.id,w,r:rp,s:[2,3,4].includes(o.s)?o.s:3,pw:w,pr:rp,sk:[],st:"pend"};it.sets=Array.from({length:it.s},()=>({w:it.w,r:it.r,d:false}));return it};
-function localPlan(type,n){const pool=all().filter(x=>type=="mixto"||x.t==type),rq=reqOf(pool,note),rest=shuf(pool.filter(x=>!rq.includes(x))).sort((a,b)=>age(b.id)-age(a.id)),cnt={},pick=[...rq];
+function localPlan(type,n){const pool=all().filter(x=>inP(x,type)),rq=reqOf(pool,note),rest=shuf(pool.filter(x=>!rq.includes(x))).sort((a,b)=>age(b.id)-age(a.id)),cnt={},pick=[...rq];
  pick.forEach(x=>cnt[x.m]=(cnt[x.m]||0)+1);
  for(const x of rest){if(pick.length>=Math.max(n,rq.length))break;if((cnt[x.m]||0)>=2)continue;cnt[x.m]=(cnt[x.m]||0)+1;pick.push(x)}
  return pick.map(x=>mk(x))}
 function pk(){if(ty!="auto")return[ty,"tu elección"];
  const ts=[...new Set(all().filter(hit).map(x=>x.t))];if(ts.length>1)return["mixto","tu nota"];if(ts.length==1)return[ts[0],"tu nota"];
- const t=norm(note),K={pierna:/pierna|femoral|gluteo|gemelo|pantorrilla|sentadilla|abdomin/g,empuje:/empuje|pecho|hombro|banca/g,"tirón":/tiron|espalda|dorsal|jalon/g};let b=null,m=0;for(const k in K){const c=(t.match(K[k])||[]).length;if(c>m){m=c;b=k}}
+ const t=norm(note),K={pierna:/pierna|femoral|gluteo|gemelo|pantorrilla|sentadilla/g,core:/core|abdomin|abs|plancha/g,empuje:/empuje|pecho|hombro|banca/g,"tirón":/tiron|espalda|dorsal|jalon/g};let b=null,m=0;for(const k in K){const c=(t.match(K[k])||[]).length;if(c>m){m=c;b=k}}
  return b?[b,"tu nota"]:[nextType(),"te toca por rotación"]}
 function pickType(){return pk()[0]}
-function pvt(){const[t,w]=pk();return `Se preparará: ${cap(t)} · ${w}`}
+function pvt(){const[t,w]=pk();return `Se preparará: ${tn(t)} · ${w}`}
 function pvu(){const e=document.getElementById("pv");if(e)e.textContent=pvt()}
 async function plan(){
  busy=true;msg="";render();
- const type=pickType(),n=Math.max(3,Math.min(8,Math.floor(mins/9)));let items=null,why="",er="";
+ const t0=pickType();GF=t0.startsWith("g:")?t0.slice(2):null;const type=GF?GT[GF]:t0,n=Math.max(3,Math.min(8,Math.floor(mins/9)));let items=null,why="",er="";
  try{
-  const pool=all().filter(x=>type=="mixto"||x.t==type),rq0=reqOf(pool,note).map(x=>x.id),ms=shuf(pool).sort((a,b)=>(rq0.includes(b.id)-rq0.includes(a.id))||age(b.id)-age(a.id)).slice(0,40).map(x=>({id:x.id,nombre:x.name,tipo:x.t,musculo:x.m,paso:x.inc,equipo:x.eq||"maquina",propuesta:rec(x),dias_desde_ultimo:age(x.id)==99?null:age(x.id),pedido:rq0.includes(x.id)}));
+  const pool=all().filter(x=>inP(x,type)),rq0=reqOf(pool,note).map(x=>x.id),ms=shuf(pool).sort((a,b)=>(rq0.includes(b.id)-rq0.includes(a.id))||age(b.id)-age(a.id)).slice(0,40).map(x=>({id:x.id,nombre:x.name,tipo:x.t,musculo:x.m2||x.m,paso:x.inc,equipo:x.eq||"maquina",propuesta:rec(x),dias_desde_ultimo:age(x.id)==99?null:age(x.id),pedido:rq0.includes(x.id)}));
   const hs=S.sessions.slice(-4).map(s=>({tipo:s.type,fecha:s.date.slice(0,10),clase:s.kind=="class"?s.text:undefined,musculos:s.muscles,ejercicios:dn(s).map(i=>`${byId(i.id)?.name||i.id} ${i.w}kg x${i.r}`)}));
   const t=await ai(`Eres entrenador personal. Crea el entreno de hoy (${type=="mixto"?"mixto: combina los tipos que haga falta":type}) para un gimnasio de máquinas. Tiempo disponible: ${mins} min (aprox. 9 min por ejercicio, elige ${n}). Nota del usuario: "${note||"ninguna"}".
 Ejercicios disponibles: ${JSON.stringify(ms)}
@@ -188,7 +195,7 @@ Responde SOLO JSON: {"nota":"frase corta explicando el enfoque","ejercicios":[{"
    items=ok.slice(0,Math.max(n,rq.length)).map(e=>mk(byId(e.id),{w:+e.peso,r:+e.reps,s:+e.series}));why=String(r.nota||"").slice(0,200)}
  }catch(e){er=e&&e.message}
  if(!items){items=localPlan(type,n);why="Propuesta automática según tu historial"+(er=="noai"?" (sin IA: configura tu clave en Ajustes)":" (sin IA)")+"."}
- busy=false;tab="home";S.cur={phase:"plan",type,mins,why,date:new Date().toISOString(),sel:null,items};save();render()}
+ busy=false;tab="home";S.cur={phase:"plan",type,focus:GF,mins,why,date:new Date().toISOString(),sel:null,items};save();render()}
 const dn=s=>s.items.filter(x=>x.st==null||x.st=="done");let hi=null;
 const thumb=ex=>`<div class="th">${I[ex.id]?`<img alt="" src="${I[ex.id]}">`:D[ex.id]?`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(D[ex.id])}">`:bm(ex.m)}</div>`;
 function bm(m){const H="#D4483E",B="#D3D7D0",z=(x,y,w,h,r,k)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${k.includes(m)?H:"none"}"/>`,
@@ -309,15 +316,15 @@ const WL=ex=>({mancuernas:"Peso por mancuerna (kg)",kettlebell:"Peso de la kettl
 let pm_="add",pq="",pt="todos",cn_="",cm_="",nt_="empuje",ne_="maquina",eid=null,enm="",ee_="maquina",ei_=5,eback="maq";
 function openPick(m){pm_=m;pq="";pt="todos";cn_="";cm_="";nt_="empuje";ne_="maquina";tab="pick";msg="";render();scrollTo(0,0)}
 function pkList(){const q=norm(pq),used=S.cur?S.cur.items.map(x=>x.id):[];
- const a=ls().filter(x=>(pt=="todos"||x.t==pt)&&(!q||norm(x.name+" "+x.m+" "+EQL[x.eq||"maquina"]+" "+(LN[x.ln]||"")).includes(q)));
- return a.length?a.map(x=>`<button class="card pkc" onclick="pickEx('${x.id}')"><b>${esc(x.name)}</b><span class="m">${cap(x.m)} · ${x.ln?LN[x.ln]:EQL[x.eq||"maquina"]}${used.includes(x.id)?" · ya en el entreno":""}${S.off[x.id]?" · desactivado":""}</span></button>`).join(""):`<p class="m">Sin resultados. Crea uno nuevo más abajo.</p>`}
+ const a=ls().filter(x=>(pt=="todos"||grp(x)==pt)&&(!q||norm(x.name+" "+x.m+" "+EQL[x.eq||"maquina"]+" "+(LN[x.ln]||"")).includes(q)));
+ return a.length?a.map(x=>`<button class="card pkc" onclick="pickEx('${x.id}')"><b>${esc(x.name)}</b><span class="m">${cap(x.m2||x.m)} · ${x.ln?LN[x.ln]:EQL[x.eq||"maquina"]}${used.includes(x.id)?" · ya en el entreno":""}${S.off[x.id]?" · desactivado":""}</span></button>`).join(""):`<p class="m">Sin resultados. Crea uno nuevo más abajo.</p>`}
 function pickV(){const lib=pm_=="lib";return `<div class="sp"><button onclick="tab='${lib?"maq":"home"}';render()">‹ Volver</button></div><h1 style="margin-top:8px">${lib?"Crear ejercicio":pm_=="swap"?"Elegir otro ejercicio":"Añadir ejercicio"}</h1><p class="m">${lib?"Se añade a tu lista de ejercicios.":pm_=="swap"?"Sustituye el ejercicio actual por el que elijas.":"Se añade al entreno de hoy."}</p>
  ${lib?"":`<input type="text" placeholder="Buscar por nombre, músculo o equipo" value="${esc(pq)}" oninput="pq=this.value;document.getElementById('pl').innerHTML=pkList()" style="margin:12px 0">
- <div class="chips">${["todos",...TYPES].map(t=>`<button class="chip ${t==pt?"on":""}" onclick="pt='${t}';render()">${cap(t)}</button>`).join("")}</div>
- <div id="pl">${pkList()}</div><h2>Crear ejercicio nuevo</h2>`}<div class="card" style="margin-top:12px"><input type="text" placeholder="Nombre (ej. Press inclinado con mancuernas)" value="${esc(cn_)}" oninput="cn_=this.value"><p class="m" style="margin:12px 0 6px">Tipo</p><div class="chips" style="margin:0">${TYPES.map(t=>`<button class="chip ${t==nt_?"on":""}" onclick="nt_='${t}';render()">${cap(t)}</button>`).join("")}</div><p class="m" style="margin:12px 0 6px">Equipo</p><div class="chips" style="margin:0">${EQ.map(([k,l])=>`<button class="chip ${k==ne_?"on":""}" onclick="ne_='${k}';render()">${l}</button>`).join("")}</div><input type="text" placeholder="Músculo (opcional)" value="${esc(cm_)}" oninput="cm_=this.value" style="margin-top:4px"><button class="btn" onclick="createEx()">${lib?"Crear ejercicio":"Crear y usar"}</button></div>`}
+ <div class="chips">${["todos",...GK].map(t=>`<button class="chip ${t==pt?"on":""}" onclick="pt='${t}';render()">${t=="todos"?"Todos":GN[t]}</button>`).join("")}</div>
+ <div id="pl">${pkList()}</div><h2>Crear ejercicio nuevo</h2>`}<div class="card" style="margin-top:12px"><input type="text" placeholder="Nombre (ej. Press inclinado con mancuernas)" value="${esc(cn_)}" oninput="cn_=this.value"><p class="m" style="margin:12px 0 6px">Tipo</p><div class="chips" style="margin:0">${[...TYPES,"core"].map(t=>`<button class="chip ${t==nt_?"on":""}" onclick="nt_='${t}';render()">${cap(t)}</button>`).join("")}</div><p class="m" style="margin:12px 0 6px">Equipo</p><div class="chips" style="margin:0">${EQ.map(([k,l])=>`<button class="chip ${k==ne_?"on":""}" onclick="ne_='${k}';render()">${l}</button>`).join("")}</div><input type="text" placeholder="Músculo (opcional)" value="${esc(cm_)}" oninput="cm_=this.value" style="margin-top:4px"><button class="btn" onclick="createEx()">${lib?"Crear ejercicio":"Crear y usar"}</button></div>`}
 function pickEx(id){const ex=byId(id),c=S.cur;if(!c||!ex)return;
  if(pm_=="swap"){const old=c.items[c.sel];c.items[c.sel]=Object.assign(mk(ex,{s:old.s}),{sk:(old.sk||[]).concat(old.id)})}else{c.items.push(mk(ex));c.sel=null}
- save();tab="home";render();scrollTo(0,0);if(!D[id]&&!I[id])demo(id)}
+ save();tab="home";render();scrollTo(0,0);descr(id);if(!D[id]&&!I[id])demo(id)}
 function createEx(){const n=cn_.trim();if(!n)return;const eq=inferEq(n,ne_),d=EQD[eq],id="c"+Date.now();
  S.custom.push({id,name:n,t:nt_,m:cm_.trim().toLowerCase()||"otro",w0:d[0],inc:d[1],eq});cn_="";cm_="";save();
  if(pm_=="lib"){tab="maq";msg="Ejercicio creado: "+n;render();scrollTo(0,0);return}pickEx(id)}
@@ -326,31 +333,31 @@ function exeV(){return `<div class="sp"><button onclick="tab=eback;render()">‹
  <div class="card" style="margin-top:12px"><div class="fl"><label>Nombre</label><input type="text" value="${esc(enm)}" oninput="enm=this.value"></div>
  <p class="m" style="margin:12px 0 6px">Equipo</p><div class="chips" style="margin:0">${EQ.map(([k,l])=>`<button class="chip ${k==ee_?"on":""}" onclick="ee_='${k}';render()">${l}</button>`).join("")}</div>
  <p class="m" style="margin:8px 0 0">${EQH[ee_]||""}</p>
- <div class="fl" style="margin-top:12px"><label>Salto de peso (kg)</label><input type="number" inputmode="decimal" step="0.5" value="${ei_}" oninput="ei_=this.value"></div></div>
+ <div class="fl" style="margin-top:12px"><label>Salto de peso (kg)</label><input type="number" inputmode="decimal" step="any" value="${ei_}" oninput="ei_=this.value"></div></div>
  <button class="btn" onclick="exeSave()">Guardar</button>`}
 function exeSave(){const n=enm.trim();if(!n)return;S.info[eid]=Object.assign(S.info[eid]||{},{name:n,eq:ee_,inc:+ei_>0?+ei_:byId(eid).inc});save();tab=eback;render()}
 let ctext="",cd=0,cdur=60,cbusy=false,rec_=null;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const TM={pierna:["cuádriceps","femoral","glúteo","gemelo","aductor"],empuje:["pecho","hombro","tríceps"],"tirón":["espalda","bíceps"]};
+const TM={core:["core"],pierna:["cuádriceps","femoral","glúteo","gemelo","aductor"],empuje:["pecho","hombro","tríceps"],"tirón":["espalda","bíceps"]};
 function clsLocal(t){const n=norm(t),ms=new Set(),ts=new Set();ls().forEach(x=>{if(hitT(x,t)){ms.add(x.m);ts.add(x.t)}});
  const K={pierna:/pierna|sentadilla|squat|zancada|lunge|peso muerto|deadlift/,empuje:/empuje|pecho|hombro|flexion|press/,"tirón":/tiron|espalda|dominada|pull.?up|remo|jalon/};
  for(const k in K)if(K[k].test(n)){ts.add(k);TM[k].forEach(m=>ms.add(m))}
  const T=[...ts];return{tipo:T.length>1?"mixto":T[0]||"mixto",musculos:[...ms]}}
 async function interpClass(t){try{const mus=[...new Set(ls().map(x=>x.m))];
- const r=pj(await ai(`Interpreta esta clase o actividad de gimnasio. Responde SOLO JSON: {"tipo":"empuje|tirón|pierna|mixto","musculos":[]}. Usa solo estos músculos: ${JSON.stringify(mus)}. "tipo" es el patrón predominante (empuje: pecho, hombro, tríceps; tirón: espalda, bíceps; pierna: tren inferior; mixto si es cuerpo completo o mezcla). Actividad: "${t}"`,{tier:"quick",max:500}));
- if(["empuje","tirón","pierna","mixto"].includes(r.tipo))return{tipo:r.tipo,musculos:(r.musculos||[]).filter(m=>mus.includes(m))}}catch(e){}return clsLocal(t)}
-function addClass(o){const d=new Date();d.setDate(d.getDate()-(o.dias||0));if(o.dias)d.setHours(12,0,0,0);
- S.sessions.push({kind:"class",type:["empuje","tirón","pierna","mixto"].includes(o.tipo)?o.tipo:"mixto",date:d.toISOString(),dur:o.mins||undefined,text:String(o.text).slice(0,300),muscles:o.musculos||[],items:[]});
+ const r=pj(await ai(`Interpreta esta clase o actividad de gimnasio. Responde SOLO JSON: {"tipo":"empuje|tirón|pierna|core|mixto","musculos":[]}. Usa solo estos músculos: ${JSON.stringify(mus)}. "tipo" es el patrón predominante (empuje: pecho, hombro, tríceps; tirón: espalda, bíceps; pierna: tren inferior; mixto si es cuerpo completo o mezcla). Actividad: "${t}"`,{tier:"quick",max:500}));
+ if(["empuje","tirón","pierna","core","mixto"].includes(r.tipo))return{tipo:r.tipo,musculos:(r.musculos||[]).filter(m=>mus.includes(m))}}catch(e){}return clsLocal(t)}
+function addClass(o){const f=isoD(o.fecha),d=f||new Date();if(!f){d.setDate(d.getDate()-(o.dias||0));if(o.dias)d.setHours(12,0,0,0)}
+ S.sessions.push({kind:"class",type:["empuje","tirón","pierna","core","mixto"].includes(o.tipo)?o.tipo:"mixto",date:d.toISOString(),dur:o.mins||undefined,text:String(o.text).slice(0,300),muscles:o.musculos||[],items:[]});
  S.sessions.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);save()}
-async function saveClass(){const t=ctext.trim();if(!t){msg="Cuéntame qué hiciste";render();return}busy=true;render();const r=await interpClass(t);
- addClass({text:t,dias:cd,mins:cdur,tipo:r.tipo,musculos:r.musculos});busy=false;ctext="";msg="Clase guardada: cuenta como "+r.tipo+(r.musculos.length?" ("+r.musculos.join(", ")+")":"");tab="hist";hi=null;render();scrollTo(0,0)}
+async function saveClass(){const t=ctext.trim();if(!t){msg="Cuéntame qué hiciste";render();return}if(cd<0&&!isoD(cdate)){msg="Elige una fecha válida";render();return}busy=true;render();const r=await interpClass(t);
+ addClass({text:t,dias:Math.max(0,cd),fecha:cd<0?cdate:null,mins:cdur,tipo:r.tipo,musculos:r.musculos});busy=false;ctext="";msg="Clase guardada: cuenta como "+r.tipo+(r.musculos.length?" ("+r.musculos.join(", ")+")":"");tab="hist";hi=null;render();scrollTo(0,0)}
 function clsV(){return `<div class="sp"><button onclick="go('hist')">‹ Historial</button></div><h1 style="margin-top:8px">Añadir clase</h1><p class="m">Cuéntame qué hiciste y lo interpreto para tenerlo en cuenta en tus próximos entrenos.</p>${msg?`<p class="m"><b>${esc(msg)}</b></p>`:""}
  <div class="card" style="margin-top:12px"><textarea rows="4" placeholder="Ej.: CrossFit: sentadillas, thrusters y dominadas, 40 min" oninput="ctext=this.value">${esc(ctext)}</textarea>
  <p class="m" style="margin:12px 0 6px">¿Cuándo?</p><div class="chips" style="margin:0">${[["Hoy",0],["Ayer",1],["Anteayer",2]].map(([l,v])=>`<button class="chip ${v==cd?"on":""}" onclick="cd=${v};render()">${l}</button>`).join("")}</div>
- <p class="m" style="margin:12px 0 6px">Duración</p><div class="chips" style="margin:0">${[30,45,60,90].map(v=>`<button class="chip ${v==cdur?"on":""}" onclick="cdur=${v};render()">${v} min</button>`).join("")}</div></div>
+ <p class="m" style="margin:10px 0 6px">O un día exacto</p><input type="date" max="${today()}" value="${cdate}" onchange="cdate=this.value;cd=-1;render()"><p class="m" style="margin:12px 0 6px">Duración</p><div class="chips" style="margin:0">${[30,45,60,90].map(v=>`<button class="chip ${v==cdur?"on":""}" onclick="cdur=${v};render()">${v} min</button>`).join("")}</div></div>
  <button class="btn lime" onclick="saveClass()" ${busy?"disabled":""}>${busy?"Interpretando…":"Guardar clase"}</button>`}
-function clsDetail(s){return `<div class="sp"><button onclick="hi=null;render()">‹ Historial</button></div><h1 style="margin-top:8px">Clase</h1><p class="m">${new Date(s.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}${s.dur?` · ${s.dur} min`:""}</p>
+function clsDetail(s){return `<div class="sp"><button onclick="hi=null;render()">‹ Historial</button></div><h1 style="margin-top:8px">Clase</h1><p class="m">${new Date(s.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}${s.dur?` · ${s.dur} min`:""}</p>${dateCard(s)}
  <div class="card" style="margin-top:12px"><p style="margin:0 0 8px">${esc(s.text)}</p><p class="m" style="margin:0">Músculos: ${(s.muscles||[]).join(", ")||"sin identificar"}</p></div>
- <div class="card"><p class="m" style="margin:0 0 8px">Cuenta como entreno de:</p><div class="chips" style="margin:0">${["empuje","tirón","pierna","mixto"].map(t=>`<button class="chip ${t==s.type?"on":""}" onclick="S.sessions[hi].type='${t}';save();render()">${cap(t)}</button>`).join("")}</div></div>
+ <div class="card"><p class="m" style="margin:0 0 8px">Cuenta como entreno de:</p><div class="chips" style="margin:0">${["empuje","tirón","pierna","core","mixto"].map(t=>`<button class="chip ${t==s.type?"on":""}" onclick="S.sessions[hi].type='${t}';save();render()">${cap(t)}</button>`).join("")}</div></div>
  ${cdel?`<p class="m" style="margin:16px 0 0">¿Seguro? Se borrará esta clase del historial.</p><button class="btn" onclick="delS()">Sí, eliminar</button><button class="btn t" onclick="cdel=0;render()">Cancelar</button>`:`<button class="btn t" onclick="cdel=1;render()">Eliminar clase</button>`}`}
 function chatV(){const m=S.chat||[];
  return `<div class="sp"><button onclick="go('home')">‹ Inicio</button></div><h1 style="margin-top:8px">Asistente</h1><p class="m">Escribe o dicta. Por ejemplo: «ayer hice crossfit de piernas» o «tengo 40 min y quiero pecho».</p>
@@ -363,16 +370,16 @@ function micTog(){if(NPL("SpeechRecognition"))return micNative();if(!SR)return;i
 async function chatSend(){const el=document.getElementById("ci"),t=el&&el.value.trim();if(!t||cbusy)return;S.chat=(S.chat||[]).concat({r:"u",t}).slice(-30);cbusy=true;render();scrollTo(0,document.body.scrollHeight);
  const mus=[...new Set(ls().map(x=>x.m))];let rsp="No he podido conectar con la IA. Revisa Ajustes.",act=null;
  try{const hs=S.sessions.slice(-5).map(s=>({tipo:s.type,fecha:s.date.slice(0,10),clase:s.kind=="class"?s.text:undefined}));
-  const r=pj(await ai(`Eres el asistente de una app de entrenamiento en gimnasio. Hoy es ${new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}. Según la rotación toca: ${nextType()}. Últimos entrenos: ${JSON.stringify(hs)}.
+  const r=pj(await ai(`Eres el asistente de una app de entrenamiento en gimnasio. Hoy es ${new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"})} (${today()}). Según la rotación toca: ${nextType()}. Últimos entrenos: ${JSON.stringify(hs)}.
 El usuario dice: "${t}"
-Elige UNA acción y responde SOLO JSON: {"accion":"clase|entreno|respuesta","respuesta":"mensaje corto en español","clase":{"dias_atras":0,"minutos":60,"tipo":"empuje|tirón|pierna|mixto","musculos":[]},"entreno":{"minutos":45,"tipo":"auto|empuje|tirón|pierna|mixto","nota":""}}
-- clase: cuenta una clase o actividad ya hecha (crossfit, spinning…). Músculos válidos: ${JSON.stringify(mus)}.
+Elige UNA acción y responde SOLO JSON: {"accion":"clase|entreno|respuesta","respuesta":"mensaje corto en español","clase":{"dias_atras":0,"fecha":"YYYY-MM-DD o null","minutos":60,"tipo":"empuje|tirón|pierna|core|mixto","musculos":[]},"entreno":{"minutos":45,"tipo":"auto|empuje|tirón|pierna|core|mixto","nota":""}}
+- clase: cuenta una clase o actividad ya hecha (crossfit, spinning…); si dice un día concreto, pon su fecha exacta en "fecha". Músculos válidos: ${JSON.stringify(mus)}.
 - entreno: quiere que le prepares un entreno ahora; en "nota" copia lo que pide trabajar.
 - respuesta: cualquier otra cosa (pregunta, charla).`,{tier:"quick",max:600}));
   rsp=String(r.respuesta||"Hecho.").slice(0,300);act=r}catch(e){}
  let go_=false;
- if(act&&act.accion=="clase"&&act.clase){const c=act.clase;addClass({text:t,dias:Math.max(0,Math.min(14,+c.dias_atras||0)),mins:+c.minutos||undefined,tipo:c.tipo,musculos:(c.musculos||[]).filter(m=>mus.includes(m))})}
- else if(act&&act.accion=="entreno"&&act.entreno){const e=act.entreno;mins=Math.max(20,Math.min(120,+e.minutos||mins));ty=["empuje","tirón","pierna","mixto"].includes(e.tipo)?e.tipo:"auto";note=String(e.nota||t);go_=true}
+ if(act&&act.accion=="clase"&&act.clase){const c=act.clase;addClass({text:t,dias:Math.max(0,Math.min(60,+c.dias_atras||0)),fecha:c.fecha,mins:+c.minutos||undefined,tipo:c.tipo,musculos:(c.musculos||[]).filter(m=>mus.includes(m))})}
+ else if(act&&act.accion=="entreno"&&act.entreno){const e=act.entreno;mins=Math.max(20,Math.min(120,+e.minutos||mins));ty=["empuje","tirón","pierna","core","mixto"].includes(e.tipo)?e.tipo:"auto";note=String(e.nota||t);go_=true}
  S.chat=S.chat.concat({r:"a",t:rsp}).slice(-30);cbusy=false;save();
  if(go_){plan();return}
  render();scrollTo(0,document.body.scrollHeight)}
@@ -386,6 +393,7 @@ async function notifSchedule(at){const ln=NPL("LocalNotifications");if(!ln)retur
 async function notifCancel(){const ln=NPL("LocalNotifications");if(!ln)return;try{await ln.cancel({notifications:[{id:4242}]})}catch(e){}}
 function hapt(k){const h=NPL("Haptics");if(!h)return;try{k=="end"?h.vibrate({duration:500}):h.impact({style:"LIGHT"})}catch(e){}}
 async function wl(on){try{const ka=NPL("KeepAwake");if(ka){if(on&&S.awake!==false)await ka.keepAwake();else await ka.allowSleep();return}if(on&&S.awake!==false&&navigator.wakeLock&&!wlock){wlock=await navigator.wakeLock.request("screen");wlock.addEventListener("release",()=>{wlock=null})}else if(!on&&wlock){await wlock.release();wlock=null}}catch(e){}}
+document.addEventListener("gesturestart",e=>e.preventDefault());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"&&S.cur&&S.cur.phase=="train")wl(true)});
 function nmsg(t){const e=document.getElementById("nm2");if(e)e.textContent=t}
 async function exactAsk(){const ln=NPL("LocalNotifications");if(!ln)return;try{const r=await ln.checkExactNotificationSetting();if((r.exact_alarm||r.exactAlarm)==="granted")nmsg("Alarmas exactas permitidas.");else{nmsg("Se abrirá la pantalla del móvil para permitirlas.");await ln.changeExactNotificationSetting()}}catch(e){nmsg("No se pudo comprobar.")}}
@@ -436,18 +444,36 @@ function go(t){tab=t;msg="";hi=null;swOpen=-1;render();scrollTo(0,0)}
 function start(){S.cur.phase="train";S.cur.sel=null;S.cur.t0=Date.now();wl(true);save();render();prefetch()}
 function cancel(){restEnd=0;restLeft=0;rdone=false;notifCancel();wl(false);S.cur=null;save();tab="home";render()}
 function adj(k,d){const it=S.cur.items[S.cur.sel];it[k]=Math.max(0,Math.round((it[k]+d)*100)/100);if(k=="w")S.cw[it.id]=it.w;save();render()}
-function openEx(i){S.cur.sel=i;msg="";render();scrollTo(0,0);const id=S.cur.items[i].id;if(!D[id]&&!I[id])demo(id)}
+function openEx(i){S.cur.sel=i;msg="";render();scrollTo(0,0);const id=S.cur.items[i].id;descr(id);if(!D[id]&&!I[id])demo(id)}
 function tick(i){const it=S.cur.items[i];ens(it);const d=it.st=="done";it.st=d?"pend":"done";it.sets.forEach(x=>x.d=!d);if(!d){agg(it);S.cw[it.id]=it.w}save();render()}
 function back(){S.cur.sel=null;msg="";render()}
 function nextIt(st){const it=S.cur.items[S.cur.sel];ens(it);it.st=st;if(st=="done"){it.sets.forEach(x=>x.d=true);agg(it);S.cw[it.id]=it.w}S.cur.sel=null;save();render();scrollTo(0,0)}
 function ens(it){if(!it.sets)it.sets=Array.from({length:it.s},()=>({w:it.w,r:it.r,d:it.st=="done"}))}
-function agg(it){const ds=it.sets.filter(x=>x.d);if(!ds.length)return;const mw=Math.max(...ds.map(x=>x.w));it.w=mw;it.r=Math.min(...ds.filter(x=>x.w==mw).map(x=>x.r));it.dn=ds.length}
-function setv(i,j,k,v){const it=S.cur.items[i];ens(it);it.sets[j][k]=Math.max(0,parseFloat(v)||0);if(k=="w")S.cw[it.id]=it.sets[j].w;agg(it);save()}
-function setd(i,j){const it=S.cur.items[i];ens(it);const x=it.sets[j];x.d=!x.d;it.st=it.sets.every(y=>y.d)?"done":it.sets.some(y=>y.d)?"part":"pend";agg(it);if(x.d){S.cw[it.id]=x.w;hapt("tap");if(S.auto!==false)restStart()}save();render()}
+function agg(it){const ds=it.sets.filter(x=>x.d&&!x.wu);if(!ds.length)return;const mw=Math.max(...ds.map(x=>x.w));it.w=mw;it.r=Math.min(...ds.filter(x=>x.w==mw).map(x=>x.r));it.dn=ds.length}
+const ws=it=>it.sets.filter(x=>!x.wu),stOf=it=>ws(it).every(y=>y.d)?"done":it.sets.some(y=>y.d)?"part":"pend";
+function setv(i,j,k,v){const it=S.cur.items[i];ens(it);const x=it.sets[j];x[k]=Math.max(0,Math.round((parseFloat(String(v).replace(",","."))||0)*100)/100);
+ if(!x.wu){it.sets.forEach((y,n)=>{if(n>j&&!y.d&&!y.wu){y[k]=x[k];const e=document.getElementById("s"+k+n);if(e)e.value=k=="w"?String(x[k]).replace(".",","):x[k]}});if(k=="w")S.cw[it.id]=x.w}
+ agg(it);save()}
+function addSet(){const it=S.cur.items[S.cur.sel];ens(it);const l=ws(it).pop()||{w:it.w,r:it.r};it.sets.push({w:l.w,r:l.r,d:false});it.s=ws(it).length;it.st=stOf(it);save();render()}
+function delSet(j){const it=S.cur.items[S.cur.sel];ens(it);if(!it.sets[j].wu&&ws(it).length<2)return;it.sets.splice(j,1);it.s=ws(it).length;agg(it);it.st=stOf(it);save();render()}
+function addWu(){const it=S.cur.items[S.cur.sel];ens(it);const f=ws(it)[0],base=f?f.w:it.w,inc=byId(it.id).inc||2.5,n=it.sets.filter(x=>x.wu).length;it.sets.splice(n,0,{w:Math.max(0,Math.round(Math.round(base*(n?.7:.5)/inc)*inc*100)/100),r:n?8:12,d:false,wu:true});save();render()}
+const WUT={empuje:"5 min de cardio suave, rotaciones de hombro, círculos de brazos y flexiones lentas.","tirón":"5 min de remo o cinta suave, rotaciones de hombro, gato-camello y jalón con poco peso.",pierna:"5 min de bici, sentadilla sin peso, balanceos de pierna y puente de glúteo.",core:"5 min de cardio suave, movilidad de cadera y columna, plancha suave.",mixto:"5 min de cardio suave y movilidad de hombros, cadera y columna."};
+const wuCard=c=>`<div class="card ex ${c.wu?"done":""}"><button class="main" style="padding-left:16px" onclick="S.cur.wu=!S.cur.wu;save();render()"><b>Calentamiento general</b><span class="m">${WUT[c.type]||WUT.mixto}</span></button><button class="chk" aria-label="Calentamiento hecho" onclick="S.cur.wu=!S.cur.wu;save();render()">✓</button></div>`;
+let T={};try{T=JSON.parse(localStorage.getItem("gym4t"))||{}}catch(e){}const tst={};
+async function descr(id){if(T[id]||tst[id]=="busy")return;tst[id]="busy";const ex=byId(id);
+ try{const t=(await ai(`Explica en español, para alguien que entrena en gimnasio, cómo se hace el ejercicio "${ex.name}" (equipo: ${EQL[ex.eq||"maquina"]}, músculo: ${ex.m2||ex.m}). Responde SOLO con 4 o 5 pasos cortos separados por saltos de línea, sin numerar ni markdown, y una última línea que empiece por "Ojo:" con el error más común.`,{tier:"quick",max:500})).trim();
+  if(!t)throw 0;T[id]=t.slice(0,900);try{localStorage.setItem("gym4t",JSON.stringify(T))}catch(e){}tst[id]="ok"}catch(e){tst[id]="err"}
+ const it=S.cur&&S.cur.phase=="train"&&S.cur.items[S.cur.sel];if(it&&it.id==id)render()}
+const descHtml=ex=>{const t=T[ex.id];return `<div class="card"><b>Cómo se hace</b>${t?`<div class="m" style="margin-top:6px">${esc(t).replace(/\n/g,"<br>")}</div>`:tst[ex.id]=="err"?`<p class="m" style="margin:6px 0 0">Movimiento controlado y sin balanceos: baja en 2 s, sube en 1 s y mantén la tensión en ${esc(ex.m2||ex.m)}.</p><button class="lk" onclick="tst['${ex.id}']=0;descr('${ex.id}');render()">Reintentar descripción con IA</button>`:`<p class="m" style="margin:6px 0 0">Preparando descripción…</p>`}</div>`};
+let cdate="";const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),dval=s=>{const d=new Date(s.date);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const isoD=v=>{if(!/^\d{4}-\d\d-\d\d$/.test(v||""))return null;const d=new Date(v+"T12:00:00");return isNaN(d)||d>new Date()?null:d};
+function setDate(v){const d=isoD(v),q=S.sessions[hi];if(!d||!q)return;q.date=d.toISOString();S.sessions.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);hi=S.sessions.indexOf(q);sync((q.items||[]).map(x=>x.id));save();render()}
+const dateCard=s=>`<div class="card" style="margin-top:12px"><label class="m" style="display:block;margin-bottom:6px">Día exacto</label><input type="date" max="${today()}" value="${dval(s)}" onchange="setDate(this.value)"></div>`;
+function setd(i,j){const it=S.cur.items[i];ens(it);const x=it.sets[j];x.d=!x.d;it.st=stOf(it);agg(it);if(x.d){if(!x.wu)S.cw[it.id]=x.w;hapt("tap");if(S.auto!==false)restStart()}save();render()}
 function swap(){const c=S.cur,it=c.items[c.sel],ex=byId(it.id);it.sk.push(it.id);const used=c.items.map(x=>x.id);
  let q=all().filter(x=>x.t==ex.t&&!used.includes(x.id)&&!it.sk.includes(x.id));const same=q.filter(x=>x.m==ex.m);if(same.length)q=same;
  if(!q.length){msg="No hay más alternativas activas de este tipo";render();return}
- q=shuf(q).sort((a,b)=>age(b.id)-age(a.id));c.items[c.sel]=Object.assign(mk(q[0],{s:it.s}),{sk:it.sk});msg="";save();render();if(!D[q[0].id]&&!I[q[0].id])demo(q[0].id)}
+ q=shuf(q).sort((a,b)=>age(b.id)-age(a.id));c.items[c.sel]=Object.assign(mk(q[0],{s:it.s}),{sk:it.sk});msg="";save();render();descr(q[0].id);if(!D[q[0].id]&&!I[q[0].id])demo(q[0].id)}
 function finish(){restEnd=0;restLeft=0;rdone=false;notifCancel();wl(false);const c=S.cur,ok=x=>x.st=="done"||x.st=="part",d=c.items.filter(ok).length;
  if(d)S.sessions.push({type:c.type,date:c.date,mins:c.mins,dur:Math.min(240,Math.max(1,Math.round((Date.now()-(c.t0||new Date(c.date)))/6e4))),items:c.items.map(x=>({id:x.id,w:x.w,r:x.r,s:x.dn||x.s,st:ok(x)?"done":"skip"}))});S.cur=null;save();tab="hist";msg=d?"Entreno guardado":"";render();scrollTo(0,0)}
 function days(d){const n=Math.floor((Date.now()-new Date(d))/864e5);return n<=0?"hoy":n==1?"ayer":`hace ${n} días`}
@@ -463,29 +489,29 @@ function home(){
  if(ss.length)h+=`<h2>Últimos entrenos</h2><div class="card">`+ss.slice(-3).reverse().map(s=>`<div class="li"><div><b>${s.kind=="class"?"Clase · ":""}${cap(s.type)}</b><div class="m">${s.kind=="class"?esc(String(s.text).slice(0,40)):dn(s).length+" ejercicios"}${s.dur?` · ${s.dur} min`:""}</div></div><span class="m">${days(s.date)}</span></div>`).join("")+"</div>";
  return h}
 function time(){return `<h1>Prepara tu entreno</h1><p class="m">Elige qué entrenar o déjalo en automático. Lo que escribas se tiene en cuenta.</p>
- <div class="card"><p class="m" style="margin:0 0 8px">¿Qué quieres entrenar?</p><div class="chips">${["auto",...TYPES,"mixto"].map(t=>`<button class="chip ${t==ty?"on":""}" onclick="ty='${t}';render()">${t=="auto"?"Automático":cap(t)}</button>`).join("")}</div><p class="m" id="pv" style="margin:0">${pvt()}</p></div>
+ <div class="card"><p class="m" style="margin:0 0 8px">¿Qué quieres entrenar?</p><div class="chips">${["auto",...TYPES,"core","mixto"].map(t=>`<button class="chip ${t==ty?"on":""}" onclick="ty='${t}';render()">${t=="auto"?"Automático":cap(t)}</button>`).join("")}</div><p class="m" style="margin:4px 0 8px">O un músculo concreto</p><div class="chips">${GK.map(k=>`<button class="chip ${"g:"+k==ty?"on":""}" onclick="ty='g:${k}';render()">${GN[k]}</button>`).join("")}</div><p class="m" id="pv" style="margin:0">${pvt()}</p></div>
  <div class="card"><p class="m" style="margin:0 0 8px">Tiempo disponible</p><div class="chips">${[30,45,60,75,90].map(m=>`<button class="chip ${m==mins?"on":""}" onclick="mins=${m};render()">${m} min</button>`).join("")}</div>
  <input type="text" id="nt" placeholder="Cuéntame: qué quieres trabajar, cansancio, molestias…" value="${esc(note)}" oninput="note=this.value;pvu()"></div>
  <button class="btn lime" onclick="plan()" ${busy?"disabled":""}>${busy?"Preparando tu entreno…":"Crear mi entreno"}</button>
  <button class="btn t" onclick="go('home')">Volver</button>`}
 function planV(){const c=S.cur;
- return `<p class="m" style="margin:0 0 4px">Entreno de hoy · ${c.mins} min</p><h1>${cap(c.type)}</h1>${c.why?`<p class="m">${esc(c.why)}</p>`:""}
+ return `<p class="m" style="margin:0 0 4px">Entreno de hoy · ${c.mins} min</p><h1>${c.focus?GN[c.focus]:cap(c.type)}</h1>${c.why?`<p class="m">${esc(c.why)}</p>`:""}
  <div class="card" style="margin-top:12px">${c.items.map(it=>`<div class="li"><div><b>${esc(byId(it.id).name)}</b><div class="m">${it.s} × ${it.r} · ${fw(byId(it.id),it.w)}</div></div></div>`).join("")}</div>
  <button class="btn lime" onclick="start()">Empezar entreno</button><button class="btn g" onclick="plan()" ${busy?"disabled":""}>${busy?"Preparando…":"Otra propuesta"}</button><button class="btn t" onclick="cancel()">Cancelar</button>`}
 function list(){const c=S.cur,d=c.items.filter(x=>x.st=="done").length;
- return `<div class="sp"><span class="m">Entreno · <b id="el">${mmss((Date.now()-(c.t0||new Date(c.date)))/1000)}</b></span><span class="m">${d} de ${c.items.length} hechos</span></div><h1 style="margin-top:6px">${cap(c.type)}</h1>
+ return `<div class="sp"><span class="m">Entreno · <b id="el">${mmss((Date.now()-(c.t0||new Date(c.date)))/1000)}</b></span><span class="m">${d} de ${c.items.length} hechos</span></div><h1 style="margin-top:6px">${c.focus?GN[c.focus]:cap(c.type)}</h1>
  <div class="bar"><i style="width:${d/c.items.length*100}%"></i></div><p class="m" style="margin-top:-6px">Marca el check si lo hiciste como estaba previsto, o abre el ejercicio para ajustar cada serie.</p>
- ${c.items.map((it,i)=>{const ex=byId(it.id),nd=it.sets?it.sets.filter(x=>x.d).length:(it.st=="done"?it.s:0);return `<div class="card ex ${it.st}">${thumb(ex)}<button class="main" onclick="openEx(${i})"><b>${esc(ex.name)}</b><span class="m">${cap(ex.m)} · ${nd}/${it.s} series · ${fw(ex,it.w)}${it.st=="skip"?" · saltado":""}</span></button><button class="chk" aria-label="Marcar como hecho" onclick="tick(${i})">✓</button></div>`}).join("")}
+ ${wuCard(c)}${c.items.map((it,i)=>{const ex=byId(it.id),nd=it.sets?ws(it).filter(x=>x.d).length:(it.st=="done"?it.s:0);return `<div class="card ex ${it.st}">${thumb(ex)}<button class="main" onclick="openEx(${i})"><b>${esc(ex.name)}</b><span class="m">${cap(ex.m2||ex.m)} · ${nd}/${it.s} series · ${fw(ex,it.w)}${it.st=="skip"?" · saltado":""}</span></button><button class="chk" aria-label="Marcar como hecho" onclick="tick(${i})">✓</button></div>`}).join("")}
  <button class="btn g" onclick="openPick('add')">+ Añadir ejercicio</button><button class="btn lime" onclick="finish()">Terminar entreno</button><button class="btn t" onclick="cancel()">Descartar</button><div style="height:96px"></div><div class="rcard" id="tb">${tbar()}</div>`}
 function train(){const c=S.cur;if(c.sel==null)return list();const it=c.items[c.sel],ex=byId(it.id),l=last(it.id);ens(it);
- const sug=(x,j)=>{if(!x.d||j>=it.s-1)return"";if(x.r>=it.pr+2)return `<div class="sug">Sugerencia: intenta +${fmt(ex.inc)} kg en la próxima serie</div>`;if(x.r<=it.pr-3)return `<div class="sug">Sugerencia: baja ${fmt(ex.inc)} kg en la próxima serie</div>`;return""};
+ const sug=(x,j)=>{if(!x.d||x.wu||j>=it.sets.length-1)return"";if(x.r>=it.pr+2)return `<div class="sug">Sugerencia: intenta +${fmt(ex.inc)} kg en la próxima serie</div>`;if(x.r<=it.pr-3)return `<div class="sug">Sugerencia: baja ${fmt(ex.inc)} kg en la próxima serie</div>`;return""};
  return `<div class="sp"><button class="ib" onclick="back()" aria-label="Volver">‹</button><span class="m">Entreno · <b id="el">${mmss((Date.now()-(c.t0||new Date(c.date)))/1000)}</b></span></div>
- <p class="m" style="margin:14px 0 2px">Ejercicio:</p><h1>${esc(ex.name)}</h1><p class="m" style="margin:6px 0 0">${cap(ex.m)} · ${EQL[ex.eq||"maquina"]} · ${it.s} series${l?` · última vez ${fw(ex,l.w)} × ${l.r}`:""}</p><button class="lk" onclick="openExe('${ex.id}','home')">Editar ejercicio</button><div style="height:8px"></div>${ex.note?`<p class="m">${esc(ex.note)}</p>`:""}
- ${demoHtml(ex)}
- <div class="card" style="display:flex;gap:12px;align-items:center"><div class="th">${bm(ex.m)}</div><div><b>${cap(ex.m)}</b><div class="m">Músculo trabajado</div></div></div>
- ${it.sets.map((x,j)=>`<div class="card setc"><div class="sp"><b>Serie ${j+1}</b><button class="chk ${x.d?"on":""}" style="margin:0" aria-label="${x.d?"Serie hecha: desmarcar":"Marcar serie como hecha"}" onclick="setd(${c.sel},${j})">✓</button></div><div class="flds" style="margin-top:8px"><div class="fl"><label>${WL(ex)}</label><input type="number" inputmode="decimal" step="${ex.inc}" value="${x.w}" onchange="setv(${c.sel},${j},'w',this.value)"></div><div class="fl"><label>Reps</label><input type="number" inputmode="numeric" value="${x.r}" onchange="setv(${c.sel},${j},'r',this.value)"></div></div>${sug(x,j)}</div>`).join("")}
+ <p class="m" style="margin:14px 0 2px">Ejercicio:</p><h1>${esc(ex.name)}</h1><p class="m" style="margin:6px 0 0">${cap(ex.m2||ex.m)} · ${EQL[ex.eq||"maquina"]} · ${it.s} series${l?` · última vez ${fw(ex,l.w)} × ${l.r}`:""}</p><button class="lk" onclick="openExe('${ex.id}','home')">Editar ejercicio</button><div style="height:8px"></div>${ex.note?`<p class="m">${esc(ex.note)}</p>`:""}
+ ${demoHtml(ex)}${descHtml(ex)}
+ <div class="card" style="display:flex;gap:12px;align-items:center"><div class="th">${bm(ex.m)}</div><div><b>${cap(ex.m2||ex.m)}</b><div class="m">Músculo trabajado</div></div></div>
+ ${it.sets.map((x,j)=>`<div class="card setc"><div class="sp"><b>${x.wu?"Calentamiento":"Serie "+(j+1-it.sets.slice(0,j).filter(y=>y.wu).length)}</b><span style="display:flex;align-items:center;gap:12px">${(x.wu||ws(it).length>1)?`<button class="lk" onclick="delSet(${j})">Quitar</button>`:""}<button class="chk ${x.d?"on":""}" style="margin:0" aria-label="${x.d?"Serie hecha: desmarcar":"Marcar serie como hecha"}" onclick="setd(${c.sel},${j})">✓</button></span></div><div class="flds" style="margin-top:8px"><div class="fl"><label>${WL(ex)}</label><input type="text" inputmode="decimal" id="sw${j}" value="${String(x.w).replace(".",",")}" onchange="setv(${c.sel},${j},'w',this.value)"></div><div class="fl"><label>Reps</label><input type="number" inputmode="numeric" id="sr${j}" value="${x.r}" onchange="setv(${c.sel},${j},'r',this.value)"></div></div>${sug(x,j)}</div>`).join("")}
  <p class="m">Propuesta: ${fw(ex,it.pw)} × ${it.pr}.</p>${msg?`<p class="m">${msg}</p>`:""}
- <button class="btn" onclick="nextIt('done')">Confirmar ejercicio</button><button class="btn g" onclick="swap()">Está ocupado: sugiéreme otro</button><button class="btn g" onclick="openPick('swap')">Elegir yo otro ejercicio</button><button class="btn t" onclick="nextIt('skip')">Saltar</button><div style="height:96px"></div><div class="rcard" id="tb">${tbar()}</div>`}
+ <button class="btn g" onclick="addSet()">+ Añadir serie</button><button class="btn g" onclick="addWu()">+ Serie de calentamiento</button><button class="btn" onclick="nextIt('done')">Confirmar ejercicio</button><button class="btn g" onclick="swap()">Está ocupado: sugiéreme otro</button><button class="btn g" onclick="openPick('swap')">Elegir yo otro ejercicio</button><button class="btn t" onclick="nextIt('skip')">Saltar</button><div style="height:96px"></div><div class="rcard" id="tb">${tbar()}</div>`}
 function hist(){if(hi!=null)return sess();let h=`<h1>Historial</h1><p class="m">${msg||`${S.sessions.length} entrenos guardados`}</p><button class="btn g" onclick="tab='cls';msg='';render()">Añadir clase (CrossFit, spinning…)</button><div style="height:12px"></div>`;
  if(!S.sessions.length)h+=`<p class="m">Cuando termines un entreno aparecerá aquí.</p>`;
  for(let i=S.sessions.length-1;i>=0;i--){const s=S.sessions[i],cl=s.kind=="class";
@@ -495,21 +521,21 @@ function openS(i){hi=i;cdel=0;render();scrollTo(0,0)}
 function hadj(j,k,d){const x=S.sessions[hi].items[j];x[k]=Math.max(0,Math.round((x[k]+d)*100)/100);sync([x.id]);save();render()}
 function htog(j){const x=S.sessions[hi].items[j];x.st=x.st==null||x.st=="done"?"skip":"done";sync([x.id]);save();render()}
 function sess(){const s=S.sessions[hi];if(!s){hi=null;return hist()}if(s.kind=="class")return clsDetail(s);
- return `<div class="sp"><button onclick="hi=null;render()">‹ Historial</button></div><h1 style="margin-top:8px">${cap(s.type)}</h1><p class="m">${new Date(s.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}. Corrige pesos, repeticiones o si lo hiciste.</p>
+ return `<div class="sp"><button onclick="hi=null;render()">‹ Historial</button></div><h1 style="margin-top:8px">${cap(s.type)}</h1><p class="m">${new Date(s.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}. Corrige pesos, repeticiones o si lo hiciste.</p>${dateCard(s)}
  ${s.items.map((x,j)=>{const ex=byId(x.id)||{name:x.id,inc:5},d=x.st==null||x.st=="done";return `<div class="card" style="${d?"":"opacity:.7"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:18px">${esc(ex.name)}</b><button class="chk ${d?"on":""}" style="margin:0" aria-label="${d?"Hecho: marcar como no hecho":"No hecho: marcar como hecho"}" onclick="htog(${j})">✓</button></div>
  <div class="mini"><button aria-label="Menos peso" onclick="hadj(${j},'w',-${ex.inc})">−</button><span class="v">${fw(ex,x.w)}</span><button aria-label="Más peso" onclick="hadj(${j},'w',${ex.inc})">+</button><span style="flex:1"></span><button aria-label="Menos reps" onclick="hadj(${j},'r',-1)">−</button><span class="v">${x.r} reps</span><button aria-label="Más reps" onclick="hadj(${j},'r',1)">+</button></div></div>`}).join("")}${cdel?`<p class="m" style="margin:16px 0 0">¿Seguro? Se borrará este entreno del historial.</p><button class="btn" onclick="delS()">Sí, eliminar</button><button class="btn t" onclick="cdel=0;render()">Cancelar</button>`:`<button class="btn t" onclick="cdel=1;render()">Eliminar entreno</button>`}`}
 let xq="",xt="todos",xn=40;
 function exCard(x){const w=S.cw[x.id]??last(x.id)?.w??x.w0;
- return `<div class="card"><div class="tog"><div><b>${esc(x.name)}</b><div class="m">${cap(x.t)} · ${x.m} · ${x.ln?LN[x.ln]:EQL[x.eq||"maquina"]}${x.note?" · "+esc(x.note):""}</div></div><input type="checkbox" aria-label="Tengo este ejercicio" ${S.off[x.id]?"":"checked"} onchange="tog('${x.id}',this.checked)"></div>
+ return `<div class="card"><div class="tog"><div><b>${esc(x.name)}</b><div class="m">${cap(x.t)} · ${x.m2||x.m} · ${x.ln?LN[x.ln]:EQL[x.eq||"maquina"]}${x.note?" · "+esc(x.note):""}</div></div><input type="checkbox" aria-label="Tengo este ejercicio" ${S.off[x.id]?"":"checked"} onchange="tog('${x.id}',this.checked)"></div>
  <div class="mini"><span class="m" style="flex:1">Peso actual${["barra","rack","squatlunge","discos"].includes(x.eq)?" (discos)":x.eq=="mancuernas"?" (por mancuerna)":""}</span><button aria-label="Menos peso" onclick="setW('${x.id}',-${x.inc})">−</button><span class="v">${fw(x,w)}</span><button aria-label="Más peso" onclick="setW('${x.id}',${x.inc})">+</button></div>
  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="lk" style="padding:8px 0 0" onclick="openExe('${x.id}','maq')">Editar</button><label class="up">Analizar con foto<input type="file" accept="image/*" capture="environment" hidden onchange="analyze(this,'${x.id}')"></label><label class="up">${I[x.id]?"Cambiar imagen":"Subir imagen"}<input type="file" accept="image/*" hidden onchange="imgUp('${x.id}',this)"></label>${I[x.id]?`<button class="up" style="border:0;background:none;padding:8px 0 0;font:inherit;color:var(--mute)" onclick="delI('${x.id}')">Quitar</button>`:""}</div></div>`}
-function xList(){const q=norm(xq),a=ls().filter(x=>(xt=="todos"||x.t==xt)&&(!q||norm(x.name+" "+x.m+" "+EQL[x.eq||"maquina"]+" "+(LN[x.ln]||"")).includes(q)));
+function xList(){const q=norm(xq),a=ls().filter(x=>(xt=="todos"||grp(x)==xt)&&(!q||norm(x.name+" "+x.m+" "+EQL[x.eq||"maquina"]+" "+(LN[x.ln]||"")).includes(q)));
  return a.slice(0,xn).map(exCard).join("")+(a.length>xn?`<button class="btn g" onclick="xn+=40;render()">Mostrar más (${a.length-xn})</button>`:"")+(a.length?"":`<p class="m">Sin resultados.</p>`)}
 function maq(){return `<h1>Mis ejercicios</h1><p class="m">Desmarca los que no tengas y ajusta el peso actual cuando mejores. Las fotos que analiza Claude no se guardan.</p>${msg?`<p class="m"><b>${esc(msg)}</b></p>`:""}
  <div class="card" style="margin-top:12px"><b>Mi equipo</b><p class="m" style="margin:2px 0 8px">Los ejercicios de un equipo desactivado no se proponen.</p><div class="chips" style="margin:0">${EQ.map(([k,l])=>`<button class="chip ${(S.noEq||{})[k]?"":"on"}" onclick="S.noEq=S.noEq||{};S.noEq['${k}']=!S.noEq['${k}'];save();render()">${l}</button>`).join("")}</div><p class="m" style="margin:12px 0 8px">Líneas de máquinas (Life Fitness y Hammer Strength)</p><div class="chips" style="margin:0">${Object.keys(LN).map(k=>`<button class="chip ${(S.noLn||{})[k]?"":"on"}" onclick="S.noLn=S.noLn||{};S.noLn['${k}']=!S.noLn['${k}'];save();render()">${LN[k]}</button>`).join("")}</div></div>
  <label class="btn">Añadir ejercicio con foto<input type="file" accept="image/*" capture="environment" hidden onchange="analyze(this,null)"></label><button class="btn g" onclick="openPick('lib')">Crear ejercicio sin foto</button>
  <input type="text" placeholder="Buscar ejercicio, músculo o equipo" value="${esc(xq)}" oninput="xq=this.value;xn=40;document.getElementById('xl').innerHTML=xList()" style="margin:16px 0 12px">
- <div class="chips">${["todos",...TYPES].map(t=>`<button class="chip ${t==xt?"on":""}" onclick="xt='${t}';xn=40;render()">${cap(t)}</button>`).join("")}</div><div id="xl">${xList()}</div>`}
+ <div class="chips">${["todos",...GK].map(t=>`<button class="chip ${t==xt?"on":""}" onclick="xt='${t}';xn=40;render()">${t=="todos"?"Todos":GN[t]}</button>`).join("")}</div><div id="xl">${xList()}</div>`}
 let ct="empuje";
 function tog(id,v){if(v)delete S.off[id];else S.off[id]=1;save()}
 function addM(){const n=document.getElementById("cn").value.trim();if(!n)return;S.custom.push({id:"c"+Date.now(),name:n,t:ct,m:document.getElementById("cw").value.trim().toLowerCase()||"otro",w0:/mancuerna/i.test(n)?10:20,inc:/mancuerna/i.test(n)?2:/\bbarra\b/i.test(n)?2.5:5,eq:/mancuerna/i.test(n)?"mancuernas":/\bbarra\b/i.test(n)?"barra":"maquina"});save();render()}
